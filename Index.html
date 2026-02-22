@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Dash - Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            background: linear-gradient(180deg, #00d4ff 0%, #0099cc 100%);
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            z-index: 100;
+        }
+
+        #score, #level, #combo {
+            margin-bottom: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 5px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* MENUS */
+        .menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .menu.active {
+            display: flex;
+        }
+
+        .menu-content {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 40px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 2px solid #00d4ff;
+            max-width: 600px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .menu-content h1 {
+            color: #00d4ff;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px #00d4ff;
+        }
+
+        .menu-content p {
+            color: #ffffff;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.6);
+            background: linear-gradient(135deg, #00ffff 0%, #00ccff 100%);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        /* LEVEL SELECT */
+        .level-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .level-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: 2px solid #00d4ff;
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .level-btn:hover {
+            background: linear-gradient(135deg, #ff8787 0%, #ff6b6b 100%);
+            transform: scale(1.1);
+        }
+
+        .level-btn.completed {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        }
+
+        /* SKIN EDITOR */
+        .skin-editor {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            align-items: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .skin-preview {
+            text-align: center;
+        }
+
+        #skinPreview {
+            width: 200px;
+            height: 200px;
+            border: 2px solid #00d4ff;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .skin-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            min-width: 100px;
+        }
+
+        .control-group input[type="color"],
+        .control-group select {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #00d4ff;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            cursor: pointer;
+        }
+
+        .control-group select option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        /* LEVEL EDITOR */
+        .level-editor {
+            width: 90vw;
+            max-width: 1200px;
+        }
+
+        .editor-info {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        #editorCanvas {
+            width: 100%;
+            height: 400px;
+            border: 2px solid #00d4ff;
+            border-radius: 10px;
+            cursor: crosshair;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .editor-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* OVERLAY */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00d4ff;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00ffff;
+        }
+
+        @media (max-width: 768px) {
+            .menu-content {
+                padding: 20px;
+                margin: 20px;
+            }
+            
+            .menu-content h1 {
+                font-size: 32px;
+            }
+            
+            button {
+                padding: 12px 30px;
+                font-size: 16px;
+            }
+            
+            .skin-editor {
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <!-- HUD -->
+    <div id="hud">
+        <div id="score">Score: 0</div>
+        <div id="level">Level: 1</div>
+        <div id="combo">Combo: 0</div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="mainMenu" class="menu active">
+        <div class="menu-content">
+            <h1>GEOMETRY DASH</h1>
+            <button onclick="startGame()">PLAY</button>
+            <button onclick="openLevelSelect()">SELECT LEVEL</button>
+            <button onclick="openSkinEditor()">SKIN EDITOR</button>
+            <button onclick="openLevelEditor()">LEVEL EDITOR</button>
+        </div>
+    </div>
+
+    <!-- Level Select Menu -->
+    <div id="levelSelectMenu" class="menu">
+        <div class="menu-content">
+            <h1>SELECT LEVEL</h1>
+            <div id="levelButtons" class="level-buttons"></div>
+            <button onclick="backToMenu()">BACK</button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="overlay">
+        <div class="menu-content">
+            <h1>GAME OVER</h1>
+            <p id="finalScore">Score: 0</p>
+            <p id="levelMessage">Level: 1</p>
+            <button onclick="restartLevel()">RETRY</button>
+            <button onclick="backToMenu()">MENU</button>
+        </div>
+    </div>
+
+    <!-- Level Complete Screen -->
+    <div id="levelCompleteScreen" class="overlay">
+        <div class="menu-content">
+            <h1>LEVEL COMPLETE!</h1>
+            <p id="completionScore">Score: 0</p>
+            <button onclick="nextLevel()">NEXT LEVEL</button>
+            <button onclick="backToMenu()">MENU</button>
+        </div>
+    </div>
+
+    <!-- Skin Editor -->
+    <div id="skinEditorMenu" class="menu">
+        <div class="menu-content">
+            <h1>SKIN EDITOR</h1>
+            <div id="skinEditor" class="skin-editor">
+                <div class="skin-preview">
+                    <canvas id="skinPreview"></canvas>
+                    <p style="color: white; margin-top: 10px;">Preview</p>
+                </div>
+                <div class="skin-controls">
+                    <div class="control-group">
+                        <label>Color:</label>
+                        <input type="color" id="skinColor" value="#00FFFF" onchange="updateSkinPreview()">
+                    </div>
+                    <div class="control-group">
+                        <label>Type:</label>
+                        <select id="skinType" onchange="updateSkinPreview()">
+                            <option value="cube">Cube</option>
+                            <option value="wave">Wave</option>
+                            <option value="ufo">UFO</option>
+                            <option value="ball">Ball</option>
+                            <option value="spider">Spider</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Glow:</label>
+                        <input type="checkbox" id="skinGlow" onchange="updateSkinPreview()">
+                    </div>
+                    <button onclick="saveSkin()">SAVE SKIN</button>
+                    <button onclick="backToMenu()">BACK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Editor -->
+    <div id="levelEditorMenu" class="menu">
+        <div class="menu-content">
+            <h1>LEVEL EDITOR</h1>
+            <div id="levelEditor" class="level-editor">
+                <div class="editor-info">
+                    <p>Click to place obstacles | Right-click to delete | SPACE to toggle tool</p>
+                </div>
+                <canvas id="editorCanvas"></canvas>
+                <div class="editor-controls">
+                    <button id="toolToggle">Tool: Spike</button>
+                    <button onclick="clearLevel()">CLEAR LEVEL</button>
+                    <button onclick="saveCustomLevel()">SAVE LEVEL</button>
+                    <button onclick="backToMenu()">BACK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== GAME STATE ==========
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let gameState = {
+            currentLevel: 0,
+            isPlaying: false,
+            isPaused: false,
+            gameOver: false,
+            levelComplete: false,
+            score: 0,
+            combo: 0,
+            maxCombo: 0
+        };
+
+        let player = {
+            x: 100,
+            y: 0,
+            size: 40,
+            yVel: 0,
+            onGround: false,
+            type: "cube",
+            color: "#00FFFF",
+            glow: false
+        };
+
+        let levelData = {
+            obstacles: [],
+            endX: 0,
+            cameraX: 0
+        };
+
+        let levels = [];
+        let gameSpeed = 6;
+        let gravity = 0.8;
+
+        // ========== INITIALIZATION ==========
+        function initGame() {
+            resizeCanvas();
+            loadSkin();
+            createLevels();
+            window.addEventListener("resize", resizeCanvas);
+            window.addEventListener("keydown", handleKeyDown);
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function handleKeyDown(e) {
+            if (e.code === "Space" && gameState.isPlaying) {
+                handleInput();
+                e.preventDefault();
+            } else if (e.code === "Space" && document.getElementById("levelEditorMenu").classList.contains("active")) {
+                document.getElementById("toolToggle").click();
+                e.preventDefault();
+            }
+        }
+
+        // ========== MENUS ==========
+        function showMenu(menuId) {
+            document.querySelectorAll(".menu, .overlay").forEach(m => m.classList.remove("active"));
+            if (menuId) document.getElementById(menuId).classList.add("active");
+        }
+
+        function startGame() {
+            gameState.currentLevel = 0;
+            playLevel(0);
+        }
+
+        function playLevel(levelIndex) {
+            gameState.currentLevel = levelIndex;
+            gameState.gameOver = false;
+            gameState.levelComplete = false;
+            gameState.score = 0;
+            gameState.combo = 0;
+            gameState.isPlaying = true;
+            
+            showMenu(null);
+            
+            loadLevel(levelIndex);
+            resetPlayer();
+            gameLoop();
+        }
+
+        function openLevelSelect() {
+            const container = document.getElementById("levelButtons");
+            container.innerHTML = "";
+            
+            levels.forEach((level, index) => {
+                const btn = document.createElement("button");
+                btn.className = "level-btn";
+                btn.textContent = `Level ${index + 1}`;
+                btn.onclick = () => playLevel(index);
+                container.appendChild(btn);
+            });
+            
+            showMenu("levelSelectMenu");
+        }
+
+        function openSkinEditor() {
+            updateSkinPreview();
+            showMenu("skinEditorMenu");
+        }
+
+        function openLevelEditor() {
+            showMenu("levelEditorMenu");
+            setTimeout(initLevelEditor, 100);
+        }
+
+        function backToMenu() {
+            gameState.isPlaying = false;
+            showMenu("mainMenu");
+        }
+
+        // ========== LEVEL SYSTEM ==========
+        function createLevels() {
+            levels = [
+                {
+                    name: "Easy Start",
+                    speed: 6,
+                    obstacles: generateObstacles(0, 800, 3, 150),
+                    endX: 2000
+                },
+                {
+                    name: "Medium Challenge",
+                    speed: 7,
+                    obstacles: generateObstacles(0, 1200, 5, 150),
+                    endX: 3000
+                },
+                {
+                    name: "Hard",
+                    speed: 8,
+                    obstacles: generateObstacles(0, 1600, 8, 120),
+                    endX: 4000
+                },
+                {
+                    name: "Extreme",
+                    speed: 9,
+                    obstacles: generateObstacles(0, 2000, 12, 100),
+                    endX: 5000
+                },
+                {
+                    name: "Custom Level",
+                    speed: 6,
+                    obstacles: loadCustomLevel() || [],
+                    endX: 3000
+                }
+            ];
+        }
+
+        function generateObstacles(startX, endX, count, minGap) {
+            const obstacles = [];
+            let currentX = startX + 300;
+            
+            for (let i = 0; i < count; i++) {
+                const gap = minGap + Math.random() * 100;
+                currentX += gap;
+                
+                if (currentX > endX) break;
+                
+                const type = Math.random() > 0.6 ? "platform" : "spike";
+                const y = canvas.height - 80 - (Math.random() > 0.5 ? 30 : 0);
+                
+                obstacles.push({ x: currentX, y, size: 40, type });
+            }
+            
+            return obstacles;
+        }
+
+        function loadLevel(levelIndex) {
+            const level = levels[levelIndex];
+            gameSpeed = level.speed;
+            levelData = {
+                obstacles: JSON.parse(JSON.stringify(level.obstacles)),
+                endX: level.endX,
+                cameraX: 0
+            };
+        }
+
+        // ========== PLAYER ==========
+        function resetPlayer() {
+            player.x = 50;
+            player.y = canvas.height - 100;
+            player.yVel = 0;
+            player.onGround = true;
+            loadSkin();
+        }
+
+        function loadSkin() {
+            const skin = localStorage.getItem("playerSkin");
+            if (skin) {
+                const skinData = JSON.parse(skin);
+                player.color = skinData.color;
+                player.type = skinData.type;
+                player.glow = skinData.glow;
+            }
+        }
+
+        function handleInput() {
+            if (!gameState.isPlaying || gameState.gameOver) return;
+            
+            if (player.type === "wave") {
+                player.yVel = -10;
+            } else if (player.onGround || player.type === "ufo") {
+                player.yVel = player.type === "ufo" ? -8 : -15;
+                player.onGround = false;
+            }
+        }
+
+        window.addEventListener("mousedown", handleInput);
+        window.addEventListener("touchstart", handleInput);
+
+        // ========== PHYSICS & COLLISION ==========
+        function updatePlayer() {
+            if (player.type !== "ufo") {
+                player.yVel += gravity;
+            }
+            
+            player.y += player.yVel;
+            
+            // Ground collision
+            if (player.y + player.size > canvas.height - 40) {
+                player.y = canvas.height - 40 - player.size;
+                player.yVel = 0;
+                player.onGround = true;
+            }
+            
+            // Out of bounds
+            if (player.y > canvas.height) {
+                gameState.gameOver = true;
+            }
+        }
+
+        function checkCollisions() {
+            levelData.obstacles.forEach((obs, index) => {
+                if (checkAABB(player, obs)) {
+                    if (obs.type === "spike") {
+                        gameState.gameOver = true;
+                    } else if (obs.type === "platform") {
+                        if (player.yVel > 0 && player.y + player.size - player.yVel <= obs.y) {
+                            player.y = obs.y - player.size;
+                            player.yVel = 0;
+                            player.onGround = true;
+                            gameState.score += 10;
+                            gameState.combo++;
+                        }
+                    }
+                }
+            });
+            
+            // Check level complete
+            if (player.x > levelData.endX) {
+                gameState.levelComplete = true;
+                gameState.score += 100 + gameState.combo * 10;
+            }
+        }
+
+        function checkAABB(a, b) {
+            return a.x < b.x + b.size &&
+                   a.x + a.size > b.x &&
+                   a.y < b.y + b.size &&
+                   a.y + a.size > b.y;
+        }
+
+        // ========== DRAWING ==========
+        function drawPlayer() {
+            ctx.save();
+            
+            if (player.glow) {
+                ctx.shadowColor = player.color;
+                ctx.shadowBlur = 20;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+            }
+            
+            ctx.fillStyle = player.color;
+            
+            switch(player.type) {
+                case "cube":
+                    ctx.fillRect(player.x, player.y, player.size, player.size);
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(player.x, player.y, player.size, player.size);
+                    break;
+                case "wave":
+                    ctx.beginPath();
+                    ctx.moveTo(player.x, player.y + player.size);
+                    ctx.lineTo(player.x + player.size, player.y);
+                    ctx.lineTo(player.x + player.size, player.y + player.size);
+                    ctx.fill();
+                    break;
+                case "ufo":
+                    ctx.beginPath();
+                    ctx.ellipse(player.x + player.size/2, player.y + player.size/2, player.size/2, player.size/3, 0, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    break;
+                case "ball":
+                    ctx.beginPath();
+                    ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size/2, 0, Math.PI*2);
+                    ctx.fill();
+                    break;
+                case "spider":
+                    drawSpider();
+                    break;
+            }
+            
+            ctx.restore();
+        }
+
+        function drawSpider() {
+            const centerX = player.x + player.size/2;
+            const centerY = player.y + player.size/2;
+            
+            // Body
+            ctx.fillRect(player.x + 5, player.y + 15, player.size - 10, player.size - 20);
+            
+            // Legs
+            ctx.strokeStyle = player.color;
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const x2 = centerX + Math.cos(angle) * 25;
+                const y2 = centerY + Math.sin(angle) * 25;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+        }
+
+        function drawObstacles() {
+            levelData.obstacles.forEach(obs => {
+                if (obs.x + obs.size < -50 || obs.x > canvas.width + 50) return;
+                
+                if (obs.type === "spike") {
+                    ctx.fillStyle = "#FF0000";
+                    ctx.beginPath();
+                    ctx.moveTo(obs.x, obs.y + obs.size);
+                    ctx.lineTo(obs.x + obs.size/2, obs.y);
+                    ctx.lineTo(obs.x + obs.size, obs.y + obs.size);
+                    ctx.fill();
+                } else if (obs.type === "platform") {
+                    ctx.fillStyle = "#00FF00";
+                    ctx.fillRect(obs.x, obs.y, obs.size, obs.size);
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(obs.x, obs.y, obs.size, obs.size);
+                }
+            });
+        }
+
+        function drawBackground() {
+            const time = Date.now() * 0.001;
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, `hsl(200, 100%, ${50 + Math.sin(time) * 5}%)`);
+            gradient.addColorStop(1, `hsl(220, 100%, ${40 + Math.cos(time) * 5}%)`);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawGround() {
+            ctx.fillStyle = "#1a1a1a";
+            ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+            
+            // Grid pattern
+            ctx.strokeStyle = "rgba(0, 212, 255, 0.2)";
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, canvas.height - 40);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+        }
+
+        function drawHUD() {
+            document.getElementById("score").textContent = `Score: ${gameState.score}`;
+            document.getElementById("level").textContent = `Level: ${gameState.currentLevel + 1}`;
+            document.getElementById("combo").textContent = `Combo: ${gameState.combo}`;
+        }
+
+        // ========== GAME LOOP ==========
+        function gameLoop() {
+            if (!gameState.isPlaying) return;
+            
+            // Update
+            if (!gameState.gameOver && !gameState.levelComplete) {
+                updatePlayer();
+                checkCollisions();
+                
+                // Move obstacles
+                levelData.obstacles = levelData.obstacles.map(obs => ({
+                    ...obs,
+                    x: obs.x - gameSpeed
+                }));
+                
+                // Remove off-screen obstacles
+                levelData.obstacles = levelData.obstacles.filter(obs => obs.x + obs.size > 0);
+                
+                gameState.score++;
+            }
+            
+            // Draw
+            drawBackground();
+            drawGround();
+            drawObstacles();
+            drawPlayer();
+            drawHUD();
+            
+            // Handle end states
+            if (gameState.gameOver) {
+                showGameOverScreen();
+            } else if (gameState.levelComplete) {
+                showLevelCompleteScreen();
+            } else {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function showGameOverScreen() {
+            document.getElementById("finalScore").textContent = `Score: ${gameState.score}`;
+            document.getElementById("levelMessage").textContent = `Level: ${gameState.currentLevel + 1}`;
+            document.getElementById("gameOverScreen").classList.add("active");
+            gameState.isPlaying = false;
+        }
+
+        function showLevelCompleteScreen() {
+            document.getElementById("completionScore").textContent = `Score: ${gameState.score}`;
+            document.getElementById("levelCompleteScreen").classList.add("active");
+            gameState.isPlaying = false;
+        }
+
+        function restartLevel() {
+            document.getElementById("gameOverScreen").classList.remove("active");
+            playLevel(gameState.currentLevel);
+        }
+
+        function nextLevel() {
+            document.getElementById("levelCompleteScreen").classList.remove("active");
+            const nextLevelIndex = gameState.currentLevel + 1;
+            if (nextLevelIndex < levels.length) {
+                playLevel(nextLevelIndex);
+            } else {
+                backToMenu();
+            }
+        }
+
+        // ========== SKIN EDITOR ==========
+        function updateSkinPreview() {
+            const previewCanvas = document.getElementById("skinPreview");
+            const previewCtx = previewCanvas.getContext("2d");
+            
+            const color = document.getElementById("skinColor").value;
+            const type = document.getElementById("skinType").value;
+            const glow = document.getElementById("skinGlow").checked;
+            
+            previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            
+            if (glow) {
+                previewCtx.shadowColor = color;
+                previewCtx.shadowBlur = 30;
+            }
+            
+            previewCtx.fillStyle = color;
+            
+            const size = 60;
+            const x = (previewCanvas.width - size) / 2;
+            const y = (previewCanvas.height - size) / 2;
+            
+            switch(type) {
+                case "cube":
+                    previewCtx.fillRect(x, y, size, size);
+                    break;
+                case "wave":
+                    previewCtx.beginPath();
+                    previewCtx.moveTo(x, y + size);
+                    previewCtx.lineTo(x + size, y);
+                    previewCtx.lineTo(x + size, y + size);
+                    previewCtx.fill();
+                    break;
+                case "ufo":
+                    previewCtx.beginPath();
+                    previewCtx.ellipse(x + size/2, y + size/2, size/2, size/3, 0, 0, Math.PI*2);
+                    previewCtx.fill();
+                    break;
+                case "ball":
+                    previewCtx.beginPath();
+                    previewCtx.arc(x + size/2, y + size/2, size/2, 0, Math.PI*2);
+                    previewCtx.fill();
+                    break;
+                case "spider":
+                    previewCtx.fillRect(x + 10, y + 20, size - 20, size - 40);
+                    break;
+            }
+        }
+
+        function saveSkin() {
+            const skinData = {
+                color: document.getElementById("skinColor").value,
+                type: document.getElementById("skinType").value,
+                glow: document.getElementById("skinGlow").checked
+            };
+            localStorage.setItem("playerSkin", JSON.stringify(skinData));
+            alert("Skin saved!");
+            loadSkin();
+        }
+
+        // ========== LEVEL EDITOR ==========
+        let editorMode = "spike";
+        let customLevelObstacles = [];
+
+        function initLevelEditor() {
+            const editorCanvas = document.getElementById("editorCanvas");
+            
+            editorCanvas.width = editorCanvas.offsetWidth;
+            editorCanvas.height = editorCanvas.offsetHeight;
+            
+            customLevelObstacles = loadCustomLevel() || [];
+            drawEditor();
+            
+            document.getElementById("toolToggle").onclick = () => {
+                editorMode = editorMode === "spike" ? "platform" : "spike";
+                document.getElementById("toolToggle").textContent = `Tool: ${editorMode.charAt(0).toUpperCase() + editorMode.slice(1)}`;
+            };
+            
+            editorCanvas.addEventListener("click", e => {
+                const rect = editorCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                customLevelObstacles.push({ x, y, size: 40, type: editorMode });
+                drawEditor();
+            });
+            
+            editorCanvas.addEventListener("contextmenu", e => {
+                e.preventDefault();
+                const rect = editorCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                customLevelObstacles = customLevelObstacles.filter(obs => 
+                    !(Math.abs(obs.x - x) < obs.size && Math.abs(obs.y - y) < obs.size)
+                );
+                drawEditor();
+            });
+        }
+
+        function drawEditor() {
+            const editorCanvas = document.getElementById("editorCanvas");
+            const editorCtx = editorCanvas.getContext("2d");
+            
+            editorCtx.fillStyle = "#1a1a2e";
+            editorCtx.fillRect(0, 0, editorCanvas.width, editorCanvas.height);
+            
+            editorCtx.strokeStyle = "#00d4ff";
+            editorCtx.lineWidth = 2;
+            editorCtx.strokeRect(0, 0, editorCanvas.width, editorCanvas.height);
+            
+            customLevelObstacles.forEach(obs => {
+                editorCtx.fillStyle = obs.type === "spike" ? "#FF0000" : "#00FF00";
+                if (obs.type === "spike") {
+                    editorCtx.beginPath();
+                    editorCtx.moveTo(obs.x, obs.y + obs.size);
+                    editorCtx.lineTo(obs.x + obs.size/2, obs.y);
+                    editorCtx.lineTo(obs.x + obs.size, obs.y + obs.size);
+                    editorCtx.fill();
+                } else {
+                    editorCtx.fillRect(obs.x, obs.y, obs.size, obs.size);
+                }
+            });
+        }
+
+        function clearLevel() {
+            if (confirm("Clear all obstacles?")) {
+                customLevelObstacles = [];
+                drawEditor();
+            }
+        }
+
+        function saveCustomLevel() {
+            localStorage.setItem("customLevel", JSON.stringify(customLevelObstacles));
+            alert("Level saved!");
+        }
+
+        function loadCustomLevel() {
+            const saved = localStorage.getItem("customLevel");
+            return saved ? JSON.parse(saved) : null;
+        }
+
+        // ========== START ==========
+        initGame();
+    </script>
+</body>
+</html>
